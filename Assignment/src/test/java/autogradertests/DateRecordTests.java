@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class DateRecordTests {
 
@@ -31,6 +32,9 @@ public class DateRecordTests {
     @Test
     @DisplayName("rejects invalid calendar dates with IllegalArgumentException")
     public void rejectsInvalidDateThrowsException() {
+
+
+
         assertThrows(IllegalArgumentException.class, () -> new DateRecord(31, 2, 2021));
         assertThrows(IllegalArgumentException.class, () -> new DateRecord(30, MonthsEnum.FEBRUARY, 2019));
         assertThrows(IllegalArgumentException.class, () -> new DateRecord(0, 1, 2020));
@@ -57,4 +61,52 @@ public class DateRecordTests {
         assertEquals(direct.toString(), built.toString());
         assertEquals(direct.toString(DateFormatOptionsEnum.YYYY_MM_DD), built.toString(DateFormatOptionsEnum.YYYY_MM_DD));
     }
+
+    @Test
+    @DisplayName("accepts dates between 01/01/1900 and 12/31/2100")
+    public void acceptsDateBoundaries() {
+        DateRecord min = new DateRecord(1, MonthsEnum.JANUARY, 1900);
+        DateRecord max = new DateRecord(31, MonthsEnum.DECEMBER, 2100);
+
+        assertEquals("01/01/1900", min.toString());
+        assertEquals("12/31/2100", max.toString());
+    }
+
+    @Test
+    @DisplayName("Earliest Accept Date")
+    public void rejectsDatesBeforeMin() {
+        for (int year = 1; year < 1900; year++) {
+            int testYear = year;
+            assertThrows(IllegalArgumentException.class, () ->
+                            new DateRecord(1, MonthsEnum.JANUARY, testYear),
+                    "Failed for year: " + testYear
+            );
+        }
+    }
+
+    @Test
+    @DisplayName("Latest Accept Date")
+    public void rejectsDatesAfterMax() {
+        for (int year = 2101; year <= 2500; year++) {
+            int testYear = year;
+            assertThrows(IllegalArgumentException.class, () -> new DateRecord(31, MonthsEnum.DECEMBER, testYear),
+                    "Failed for year: " + testYear
+            );
+        }
+    }
+    // new test to check nulls in daterecord
+
+    @Test
+    @DisplayName("Builder handles missing values by delegating to constructor validation")
+    public void builderMissingValuesValidatedByConstructor() {
+
+        DateRecord.Builder invalidBuilder = new DateRecord.Builder()
+                .setMonth(MonthsEnum.JANUARY)
+                .setYear(2024);
+
+        // This will fail when build() calls constructor with day = 0
+        assertThrows(IllegalArgumentException.class, invalidBuilder::build);
+    }
+
 }
+
